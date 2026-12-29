@@ -12,15 +12,21 @@ import (
 )
 
 func TestKeeperMutator(t *testing.T) {
+	t.Parallel()
+
 	mutator := ProvideKeeperMutator()
 
 	t.Run("when keeper is nil, it returns an error", func(t *testing.T) {
+		t.Parallel()
+
 		err := mutator.Mutate(nil, admission.Create)
 		require.Error(t, err)
 		require.Equal(t, "expected Keeper to be non-nil", err.Error())
 	})
 
 	t.Run("when operation is Create and name is empty without GenerateName", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := &secretv1beta1.Keeper{}
 
 		err := mutator.Mutate(keeper, admission.Create)
@@ -30,6 +36,8 @@ func TestKeeperMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Create and name is already set", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := &secretv1beta1.Keeper{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "existing-name",
@@ -43,6 +51,8 @@ func TestKeeperMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Create and GenerateName is set", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := &secretv1beta1.Keeper{
 			ObjectMeta: metav1.ObjectMeta{
 				GenerateName: "custom-prefix-",
@@ -56,6 +66,8 @@ func TestKeeperMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Create and both name and GenerateName are set", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := &secretv1beta1.Keeper{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:         "existing-name",

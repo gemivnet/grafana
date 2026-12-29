@@ -660,12 +660,14 @@ func Test_SetAsActive(t *testing.T) {
 }
 
 func TestSQLiteMigrationTransaction(t *testing.T) {
-	t.Setenv("GRAFANA_TEST_DB", "sqlite3")
+	t.Parallel()
+
 	ctx := t.Context()
 	cfg := setting.NewCfg()
 	cfg.SecretsManagement.DataKeysCacheTTL = time.Hour
 	cache := manager.ProvideOSSDataKeyCache(noop.NewTracerProvider().Tracer("test"), cfg)
 	sut := testutils.Setup(t, testutils.WithMutateCfg(func(opts *testutils.SetupConfig) {
+		opts.DatabaseType = "sqlite3"
 		opts.DataKeyCache = cache
 	}))
 	db := sut.SQLStore.GetEngine().DB().DB
@@ -714,9 +716,12 @@ func TestSQLiteMigrationTransaction(t *testing.T) {
 }
 
 func TestSQLiteMigrationConcurrentBulkAndSecrets(t *testing.T) {
-	t.Setenv("GRAFANA_TEST_DB", "sqlite3")
+	t.Parallel()
+
 	ctx := t.Context()
-	sut := testutils.Setup(t)
+	sut := testutils.Setup(t, testutils.WithMutateCfg(func(opts *testutils.SetupConfig) {
+		opts.DatabaseType = "sqlite3"
+	}))
 	// Use the secrets test engine even when GF_DATABASE_TYPE configures a separate database.
 	engine := sut.SQLStore.GetEngine()
 	require.NoError(t, migrations.MigrateResourceStore(ctx, engine, setting.NewCfg()))

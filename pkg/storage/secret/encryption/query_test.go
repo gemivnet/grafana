@@ -10,8 +10,14 @@ import (
 )
 
 func TestEncryptedValueQueries(t *testing.T) {
+	t.Parallel()
+
+	mocks.CheckQuerySnapshotsParallelDialects(t, encryptedValueQueryFixtures)
+}
+
+func encryptedValueQueryFixtures() mocks.TemplateTestSetup {
 	untilTime := int64(1234)
-	mocks.CheckQuerySnapshots(t, mocks.TemplateTestSetup{
+	return mocks.TemplateTestSetup{
 		RootDir: "testdata",
 		Templates: map[*template.Template][]mocks.TemplateTestCase{
 			sqlEncryptedValueCreate: {
@@ -146,11 +152,17 @@ func TestEncryptedValueQueries(t *testing.T) {
 				},
 			},
 		},
-	})
+	}
 }
 
 func TestDataKeyQueries(t *testing.T) {
-	mocks.CheckQuerySnapshots(t, mocks.TemplateTestSetup{
+	t.Parallel()
+
+	mocks.CheckQuerySnapshotsParallelDialects(t, dataKeyQueryFixtures)
+}
+
+func dataKeyQueryFixtures() mocks.TemplateTestSetup {
+	return mocks.TemplateTestSetup{
 		RootDir: "testdata",
 		Templates: map[*template.Template][]mocks.TemplateTestCase{
 			sqlDataKeyCreate: {
@@ -250,5 +262,5 @@ func TestDataKeyQueries(t *testing.T) {
 				},
 			},
 		},
-	})
+	}
 }

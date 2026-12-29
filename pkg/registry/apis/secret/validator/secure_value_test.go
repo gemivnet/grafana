@@ -14,10 +14,14 @@ import (
 )
 
 func TestValidateSecureValue(t *testing.T) {
+	t.Parallel()
+
 	objectMeta := metav1.ObjectMeta{Name: "test", Namespace: "test"}
 	validator := ProvideSecureValueValidator()
 
 	t.Run("when creating a new securevalue", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := "keeper"
 		validSecureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: objectMeta,
@@ -30,6 +34,8 @@ func TestValidateSecureValue(t *testing.T) {
 		}
 
 		t.Run("name fits the permission identifier", func(t *testing.T) {
+			t.Parallel()
+
 			sv := validSecureValue.DeepCopy()
 			sv.Name = strings.Repeat("a", 40)
 			require.Empty(t, validator.Validate(sv, nil, admission.Create))
@@ -44,6 +50,8 @@ func TestValidateSecureValue(t *testing.T) {
 		})
 
 		t.Run("the `description` must be present", func(t *testing.T) {
+			t.Parallel()
+
 			sv := validSecureValue.DeepCopy()
 			sv.Spec.Description = ""
 
@@ -53,6 +61,8 @@ func TestValidateSecureValue(t *testing.T) {
 		})
 
 		t.Run("either a `value` or `ref` must be present but not both", func(t *testing.T) {
+			t.Parallel()
+
 			// nil
 			sv := validSecureValue.DeepCopy()
 			sv.Spec.Value = nil
@@ -81,6 +91,8 @@ func TestValidateSecureValue(t *testing.T) {
 		})
 
 		t.Run("`value` cannot exceed 24576 bytes", func(t *testing.T) {
+			t.Parallel()
+
 			sv := validSecureValue.DeepCopy()
 			sv.Spec.Value = new(secretv1beta1.NewExposedSecureValue(strings.Repeat("a", contracts.SecureValueRawInputMaxSizeBytes+1)))
 			sv.Spec.Ref = nil
@@ -92,7 +104,11 @@ func TestValidateSecureValue(t *testing.T) {
 	})
 
 	t.Run("when updating a securevalue", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("when trying to switch from a `value` (old) to a `ref` (new), it returns an error", func(t *testing.T) {
+			t.Parallel()
+
 			oldSv := &secretv1beta1.SecureValue{
 				ObjectMeta: objectMeta,
 				Spec: secretv1beta1.SecureValueSpec{
@@ -115,6 +131,8 @@ func TestValidateSecureValue(t *testing.T) {
 		})
 
 		t.Run("when trying to switch from a `ref` (old) to a `value` (new), it returns an error", func(t *testing.T) {
+			t.Parallel()
+
 			ref := "non-empty"
 			oldSv := &secretv1beta1.SecureValue{
 				ObjectMeta: objectMeta,
@@ -136,6 +154,8 @@ func TestValidateSecureValue(t *testing.T) {
 		})
 
 		t.Run("when both `value` and `ref` are set, it returns an error", func(t *testing.T) {
+			t.Parallel()
+
 			refNonEmpty := "non-empty"
 			oldSv := &secretv1beta1.SecureValue{
 				ObjectMeta: objectMeta,
@@ -170,6 +190,8 @@ func TestValidateSecureValue(t *testing.T) {
 		})
 
 		t.Run("when no changes are made, it returns no errors", func(t *testing.T) {
+			t.Parallel()
+
 			oldSv := &secretv1beta1.SecureValue{
 				ObjectMeta: objectMeta,
 				Spec: secretv1beta1.SecureValueSpec{
@@ -189,6 +211,8 @@ func TestValidateSecureValue(t *testing.T) {
 		})
 
 		t.Run("when the old object is `nil` it returns an error", func(t *testing.T) {
+			t.Parallel()
+
 			sv := &secretv1beta1.SecureValue{ObjectMeta: objectMeta}
 
 			errs := validator.Validate(sv, nil, admission.Update)
@@ -198,6 +222,8 @@ func TestValidateSecureValue(t *testing.T) {
 	})
 
 	t.Run("`decrypters` must have unique items", func(t *testing.T) {
+		t.Parallel()
+
 		ref := "ref"
 		sv := &secretv1beta1.SecureValue{
 			ObjectMeta: objectMeta,
@@ -217,6 +243,8 @@ func TestValidateSecureValue(t *testing.T) {
 	})
 
 	t.Run("`decrypters` list can be empty", func(t *testing.T) {
+		t.Parallel()
+
 		ref := "ref"
 		sv := &secretv1beta1.SecureValue{
 			ObjectMeta: objectMeta,
@@ -232,6 +260,8 @@ func TestValidateSecureValue(t *testing.T) {
 	})
 
 	t.Run("`decrypters` must be a valid label value", func(t *testing.T) {
+		t.Parallel()
+
 		decrypters := []string{
 			"",              // invalid
 			"is/this/valid", // invalid
@@ -260,6 +290,8 @@ func TestValidateSecureValue(t *testing.T) {
 	})
 
 	t.Run("`decrypters` cannot have more than 64 items", func(t *testing.T) {
+		t.Parallel()
+
 		decrypters := make([]string, 0, 64+1)
 		for i := range 64 + 1 {
 			decrypters = append(decrypters, fmt.Sprintf("app%d", i))
@@ -281,6 +313,8 @@ func TestValidateSecureValue(t *testing.T) {
 	})
 
 	t.Run("invalid name", func(t *testing.T) {
+		t.Parallel()
+
 		sv := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: objectMeta.Namespace,
@@ -308,6 +342,8 @@ func TestValidateSecureValue(t *testing.T) {
 	})
 
 	t.Run("invalid namespace", func(t *testing.T) {
+		t.Parallel()
+
 		sv := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: objectMeta.Name,

@@ -238,6 +238,8 @@ func TestIntegration_InlineSecureValue_CanReference(t *testing.T) {
 			{name: "owned without GET", value: owned.Name, allowed: true},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				info := authn.NewAccessTokenAuthInfo(authn.Claims[authn.AccessTokenClaims]{
 					Claims: jwt.Claims{Subject: "access-policy:requester"},
 					Rest: authn.AccessTokenClaims{

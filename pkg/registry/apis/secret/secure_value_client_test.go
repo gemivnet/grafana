@@ -15,6 +15,8 @@ import (
 )
 
 func TestIntegration_SecureValueClient_CRUD(t *testing.T) {
+	t.Parallel()
+
 	testutil.SkipIntegrationTestInShortMode(t)
 
 	setup := testutils.Setup(t)
@@ -118,6 +120,8 @@ func TestIntegration_SecureValueClient_CRUD(t *testing.T) {
 }
 
 func Test_SecureValueClient_CRUD_NoPermissions(t *testing.T) {
+	t.Parallel()
+
 	ns := "stacks-1234"
 
 	testcases := []struct {
@@ -132,6 +136,8 @@ func Test_SecureValueClient_CRUD_NoPermissions(t *testing.T) {
 
 	for _, tc := range testcases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			setup := testutils.Setup(t)
 
 			validator := validator.ProvideSecureValueValidator()

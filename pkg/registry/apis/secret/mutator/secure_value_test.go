@@ -12,6 +12,8 @@ import (
 )
 
 func TestSecureValueMutator(t *testing.T) {
+	t.Parallel()
+
 	mutator := ProvideSecureValueMutator()
 
 	populatedStatus := secretv1beta1.SecureValueStatus{
@@ -20,12 +22,16 @@ func TestSecureValueMutator(t *testing.T) {
 	}
 
 	t.Run("when secure value is nil, it returns an error", func(t *testing.T) {
+		t.Parallel()
+
 		err := mutator.Mutate(nil, admission.Create)
 		require.Error(t, err)
 		require.Equal(t, "expected SecureValue to be non-nil", err.Error())
 	})
 
 	t.Run("when operation is Create and name is empty", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			Status: populatedStatus,
 		}
@@ -39,6 +45,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Create and name is already set", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "existing-name",
@@ -55,6 +63,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Create and GenerateName is set", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				GenerateName: "custom-prefix-",
@@ -71,6 +81,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Create and both name and GenerateName are set", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:         "existing-name",
@@ -88,6 +100,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Update", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "existing-name",
@@ -104,6 +118,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Update and name is empty", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			Status: populatedStatus,
 		}
@@ -116,6 +132,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Delete", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "existing-name",
@@ -134,6 +152,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Connect", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "existing-name",
@@ -152,6 +172,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Create with empty status", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "existing-name",
@@ -165,6 +187,8 @@ func TestSecureValueMutator(t *testing.T) {
 	})
 
 	t.Run("when operation is Update with empty status", func(t *testing.T) {
+		t.Parallel()
+
 		secureValue := &secretv1beta1.SecureValue{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: "existing-name",

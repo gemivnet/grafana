@@ -36,6 +36,8 @@ func TestOSSDataKeyCache(t *testing.T) {
 	}
 
 	t.Run("Set and GetById and GetByLabel", func(t *testing.T) {
+		t.Parallel()
+
 		require.NoError(t, cache.Set(ctx, namespace, entry))
 
 		retrieved, exists, err := cache.GetById(ctx, namespace, entry.Id)
@@ -61,12 +63,16 @@ func TestOSSDataKeyCache(t *testing.T) {
 }
 
 func TestOSSDataKeyCache_ReadMetrics(t *testing.T) {
-	// Measure deltas without running alongside other users of the package counters.
+	t.Parallel()
+
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
 		cfg := setting.NewCfg()
 		cfg.SecretsManagement.DataKeysCacheTTL = time.Minute
 		cache := ProvideOSSDataKeyCache(noop.NewTracerProvider().Tracer("test"), cfg).(*ossDataKeyCache)
+		cacheReadsCounter := newCacheReadsCounter()
+		cache.readsByID = newCacheReadCounters(cacheReadsCounter, "byId")
+		cache.readsByLabel = newCacheReadCounters(cacheReadsCounter, "byLabel")
 		entry := encryption.DataKeyCacheEntry{Namespace: "ns", Id: "key", Label: "label", Active: true}
 		initialSeries := testutil.CollectAndCount(cacheReadsCounter)
 
@@ -128,6 +134,8 @@ func TestOSSDataKeyCache_FalseConditions(t *testing.T) {
 	}
 
 	t.Run("GetById and GetByLabel return false for non-existent namespace", func(t *testing.T) {
+		t.Parallel()
+
 		_, exists, err := cache.GetById(ctx, "non-existent-namespace", "any-id")
 		require.NoError(t, err)
 		assert.False(t, exists)
@@ -138,6 +146,8 @@ func TestOSSDataKeyCache_FalseConditions(t *testing.T) {
 	})
 
 	t.Run("GetById and GetByLabel return false for non-existent id/label", func(t *testing.T) {
+		t.Parallel()
+
 		require.NoError(t, cache.Set(ctx, namespace, entry))
 
 		_, exists, err := cache.GetById(ctx, namespace, "non-existent-id")
@@ -150,6 +160,8 @@ func TestOSSDataKeyCache_FalseConditions(t *testing.T) {
 	})
 
 	t.Run("GetById and GetByLabel return false for expired entry", func(t *testing.T) {
+		t.Parallel()
+
 		shortTTLSettings := setting.NewCfg()
 		shortTTLSettings.SecretsManagement = setting.SecretsManagerSettings{
 			DataKeysCacheTTL: 1 * time.Millisecond,
@@ -177,6 +189,8 @@ func TestOSSDataKeyCache_FalseConditions(t *testing.T) {
 	})
 
 	t.Run("GetById and GetByLabel return false when entry namespace doesn't match", func(t *testing.T) {
+		t.Parallel()
+
 		testCache := ProvideOSSDataKeyCache(tracer, settings).(*ossDataKeyCache)
 
 		mismatchedEntry := encryption.DataKeyCacheEntry{
@@ -212,7 +226,6 @@ func TestOSSDataKeyCache_NamespaceIsolation(t *testing.T) {
 	settings.SecretsManagement = setting.SecretsManagerSettings{
 		DataKeysCacheTTL: 999 * time.Hour,
 	}
-	cache := ProvideOSSDataKeyCache(tracer, settings)
 
 	namespace1 := "namespace-1"
 	namespace2 := "namespace-2"
@@ -234,6 +247,9 @@ func TestOSSDataKeyCache_NamespaceIsolation(t *testing.T) {
 	}
 
 	t.Run("entries with same ID and label in different namespaces are isolated", func(t *testing.T) {
+		t.Parallel()
+
+		cache := ProvideOSSDataKeyCache(tracer, settings)
 		require.NoError(t, cache.Set(ctx, namespace1, entry1))
 		require.NoError(t, cache.Set(ctx, namespace2, entry2))
 
@@ -267,9 +283,9 @@ func TestOSSDataKeyCache_NamespaceIsolation(t *testing.T) {
 	})
 
 	t.Run("cannot retrieve entry from wrong namespace", func(t *testing.T) {
-		// flush both namespaces since the cache is full of stuff now
-		cache.Flush(ctx, namespace1)
-		cache.Flush(ctx, namespace2)
+		t.Parallel()
+
+		cache := ProvideOSSDataKeyCache(tracer, settings)
 
 		require.NoError(t, cache.Set(ctx, namespace1, entry1))
 
@@ -288,6 +304,8 @@ func TestOSSDataKeyCache_Expiration(t *testing.T) {
 	ctx := t.Context()
 	tracer := noop.NewTracerProvider().Tracer("test")
 	t.Run("entries expire after TTL", func(t *testing.T) {
+		t.Parallel()
+
 		settings := setting.NewCfg()
 		settings.SecretsManagement = setting.SecretsManagerSettings{
 			DataKeysCacheTTL: 50 * time.Millisecond,
@@ -327,6 +345,8 @@ func TestOSSDataKeyCache_Expiration(t *testing.T) {
 	})
 
 	t.Run("RemoveExpired removes only expired entries", func(t *testing.T) {
+		t.Parallel()
+
 		settings := setting.NewCfg()
 		settings.SecretsManagement = setting.SecretsManagerSettings{
 			DataKeysCacheTTL: 50 * time.Millisecond,
@@ -383,6 +403,8 @@ func TestOSSDataKeyCache_Expiration(t *testing.T) {
 	})
 
 	t.Run("RemoveExpired handles multiple namespaces", func(t *testing.T) {
+		t.Parallel()
+
 		settings := setting.NewCfg()
 		settings.SecretsManagement = setting.SecretsManagerSettings{
 			DataKeysCacheTTL: 50 * time.Millisecond,
@@ -471,7 +493,6 @@ func TestOSSDataKeyCache_Flush(t *testing.T) {
 	settings.SecretsManagement = setting.SecretsManagerSettings{
 		DataKeysCacheTTL: 999 * time.Hour,
 	}
-	cache := ProvideOSSDataKeyCache(tracer, settings)
 
 	namespace1 := "namespace-1"
 	namespace2 := "namespace-2"
@@ -491,6 +512,9 @@ func TestOSSDataKeyCache_Flush(t *testing.T) {
 	}
 
 	t.Run("Flush removes all entries from specified namespace", func(t *testing.T) {
+		t.Parallel()
+
+		cache := ProvideOSSDataKeyCache(tracer, settings)
 		require.NoError(t, cache.Set(ctx, namespace1, entry1))
 
 		// Verify entries exist
@@ -516,6 +540,9 @@ func TestOSSDataKeyCache_Flush(t *testing.T) {
 	})
 
 	t.Run("Flush only affects specified namespace", func(t *testing.T) {
+		t.Parallel()
+
+		cache := ProvideOSSDataKeyCache(tracer, settings)
 		require.NoError(t, cache.Set(ctx, namespace1, entry1))
 		require.NoError(t, cache.Set(ctx, namespace2, entry2))
 
@@ -542,12 +569,18 @@ func TestOSSDataKeyCache_Flush(t *testing.T) {
 	})
 
 	t.Run("Flush on non-existent namespace does not panic", func(t *testing.T) {
+		t.Parallel()
+
+		cache := ProvideOSSDataKeyCache(tracer, settings)
 		assert.NotPanics(t, func() {
 			cache.Flush(ctx, "non-existent-namespace")
 		})
 	})
 
 	t.Run("can add entries after flush", func(t *testing.T) {
+		t.Parallel()
+
+		cache := ProvideOSSDataKeyCache(tracer, settings)
 		require.NoError(t, cache.Set(ctx, namespace1, entry1))
 		cache.Flush(ctx, namespace1)
 
@@ -584,6 +617,8 @@ func TestOSSDataKeyCache_Set_NamespaceValidation(t *testing.T) {
 	namespace := "expected-ns"
 
 	t.Run("missing namespace returns ErrDataKeyCacheUnexpectedNamespace", func(t *testing.T) {
+		t.Parallel()
+
 		entry := encryption.DataKeyCacheEntry{
 			Id:               "id",
 			Label:            "label",
@@ -595,6 +630,8 @@ func TestOSSDataKeyCache_Set_NamespaceValidation(t *testing.T) {
 	})
 
 	t.Run("mismatched namespace returns ErrDataKeyCacheUnexpectedNamespace", func(t *testing.T) {
+		t.Parallel()
+
 		entry := encryption.DataKeyCacheEntry{
 			Namespace:        "other-ns",
 			Id:               "id",

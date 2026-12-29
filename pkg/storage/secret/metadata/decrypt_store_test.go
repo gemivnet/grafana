@@ -2,6 +2,8 @@ package metadata_test
 
 import (
 	"context"
+	"slices"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -24,6 +26,36 @@ func TestIntegrationDecrypt(t *testing.T) {
 	testutil.SkipIntegrationTestInShortMode(t)
 
 	t.Parallel()
+
+	t.Run("audits each value in a batch", func(t *testing.T) {
+		t.Parallel()
+		sut := testutils.Setup(t)
+		ctx := t.Context()
+		names := []string{"first", "second"}
+		for _, name := range names {
+			_, err := sut.CreateSv(ctx, func(cfg *testutils.CreateSvConfig) { cfg.Sv.Name = name })
+			require.NoError(t, err)
+		}
+		ctx = createAuthContext(ctx, "ns1", []string{"secret.grafana.app/securevalues:decrypt"}, "decrypter1", types.TypeAccessPolicy)
+		logger := &mockLogger{}
+		results, err := sut.DecryptStorage.DecryptMany(logging.Context(ctx, logger), "ns1", names)
+		require.NoError(t, err)
+		for _, name := range names {
+			result, found := results.Load(name)
+			require.True(t, found)
+			require.NoError(t, result.Error())
+		}
+		var audited []string
+		for i, msg := range logger.InfoMsgs {
+			if msg == "Secrets Audit Log" {
+				args := logger.InfoArgs[i]
+				idx := slices.Index(args, any("secret_name"))
+				require.NotEqual(t, -1, idx)
+				audited = append(audited, args[idx+1].(string))
+			}
+		}
+		require.ElementsMatch(t, names, audited)
+	})
 
 	t.Run("when no auth info is present, it returns an error", func(t *testing.T) {
 		t.Parallel()
@@ -496,11 +528,14 @@ func createAuthContext(ctx context.Context, namespace string, permissions []stri
 
 type mockLogger struct {
 	logging.Logger
+	mu       sync.Mutex
 	InfoMsgs []string
 	InfoArgs [][]any
 }
 
 func (m *mockLogger) Info(msg string, args ...any) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.InfoMsgs = append(m.InfoMsgs, msg)
 	m.InfoArgs = append(m.InfoArgs, args)
 }

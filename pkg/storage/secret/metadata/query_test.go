@@ -10,7 +10,13 @@ import (
 )
 
 func TestKeeperQueries(t *testing.T) {
-	mocks.CheckQuerySnapshots(t, mocks.TemplateTestSetup{
+	t.Parallel()
+
+	mocks.CheckQuerySnapshotsParallelDialects(t, keeperQueryFixtures)
+}
+
+func keeperQueryFixtures() mocks.TemplateTestSetup {
+	return mocks.TemplateTestSetup{
 		RootDir: "testdata",
 		Templates: map[*template.Template][]mocks.TemplateTestCase{
 			sqlKeeperSetAsActive: {
@@ -168,11 +174,17 @@ func TestKeeperQueries(t *testing.T) {
 				},
 			},
 		},
-	})
+	}
 }
 
 func TestSecureValueQueries(t *testing.T) {
-	mocks.CheckQuerySnapshots(t, mocks.TemplateTestSetup{
+	t.Parallel()
+
+	mocks.CheckQuerySnapshotsParallelDialects(t, secureValueQueryFixtures)
+}
+
+func secureValueQueryFixtures() mocks.TemplateTestSetup {
+	return mocks.TemplateTestSetup{
 		RootDir: "testdata",
 		Templates: map[*template.Template][]mocks.TemplateTestCase{
 			sqlGetLatestSecureValueVersionAndCreatedAt: {
@@ -388,5 +400,5 @@ func TestSecureValueQueries(t *testing.T) {
 				},
 			},
 		},
-	})
+	}
 }

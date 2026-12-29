@@ -13,11 +13,17 @@ import (
 )
 
 func TestValidateKeeper(t *testing.T) {
+	t.Parallel()
+
 	objectMeta := metav1.ObjectMeta{Name: "test", Namespace: "test"}
 	validator := ProvideKeeperValidator(featuremgmt.WithFeatures(featuremgmt.FlagSecretsManagementAppPlatformAwsKeeper))
 
 	t.Run("when creating a new keeper", func(t *testing.T) {
+		t.Parallel()
+
 		t.Run("the `description` must be present", func(t *testing.T) {
+			t.Parallel()
+
 			keeper := &secretv1beta1.Keeper{
 				ObjectMeta: objectMeta,
 				Spec: secretv1beta1.KeeperSpec{
@@ -38,6 +44,8 @@ func TestValidateKeeper(t *testing.T) {
 	})
 
 	t.Run("aws keeper validation", func(t *testing.T) {
+		t.Parallel()
+
 		validKeeperAWS := &secretv1beta1.Keeper{
 			ObjectMeta: objectMeta,
 			Spec: secretv1beta1.KeeperSpec{
@@ -56,6 +64,8 @@ func TestValidateKeeper(t *testing.T) {
 		require.Len(t, errs, 0)
 
 		t.Run("aws keeper feature flag must be enabled", func(t *testing.T) {
+			t.Parallel()
+
 			// Validator with feature disabled
 			validator := ProvideKeeperValidator(featuremgmt.WithFeatures())
 			errs := validator.Validate(validKeeperAWS.DeepCopy(), nil, admission.Create)
@@ -65,6 +75,8 @@ func TestValidateKeeper(t *testing.T) {
 		})
 
 		t.Run("assumeRole must be present", func(t *testing.T) {
+			t.Parallel()
+
 			keeper := validKeeperAWS.DeepCopy()
 			keeper.Spec.Aws.AssumeRole = nil
 
@@ -76,6 +88,8 @@ func TestValidateKeeper(t *testing.T) {
 	})
 
 	t.Run("invalid name", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := &secretv1beta1.Keeper{
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: objectMeta.Namespace,
@@ -109,6 +123,8 @@ func TestValidateKeeper(t *testing.T) {
 	})
 
 	t.Run("invalid namespace", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := &secretv1beta1.Keeper{
 			ObjectMeta: metav1.ObjectMeta{
 				Name: objectMeta.Name,
@@ -145,6 +161,8 @@ func TestValidateKeeper(t *testing.T) {
 	})
 
 	t.Run("keeper name `system` is reserved", func(t *testing.T) {
+		t.Parallel()
+
 		keeper := &secretv1beta1.Keeper{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      "system",

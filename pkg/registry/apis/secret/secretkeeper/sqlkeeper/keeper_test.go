@@ -18,6 +18,8 @@ func TestMain(m *testing.M) {
 }
 
 func Test_SQLKeeperSetup(t *testing.T) {
+	t.Parallel()
+
 	namespace1 := xkube.Namespace("namespace1")
 	name1 := "name1"
 	version1 := int64(1)
@@ -29,6 +31,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 	keeperCfg := secretv1beta1.NewNamedKeeperConfig("k1", &secretv1beta1.SystemKeeperConfig{})
 
 	t.Run("storing an encrypted value returns no error", func(t *testing.T) {
+		t.Parallel()
+
 		sut := testutils.Setup(t)
 
 		_, err := sut.SystemKeeper.Store(t.Context(), keeperCfg, namespace1, name1, version1, plaintext1)
@@ -38,6 +42,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 		require.NoError(t, err)
 
 		t.Run("expose the encrypted value from existing namespace", func(t *testing.T) {
+			t.Parallel()
+
 			sut := testutils.Setup(t)
 
 			_, err := sut.SystemKeeper.Store(t.Context(), keeperCfg, namespace1, name1, version1, plaintext1)
@@ -58,6 +64,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 		})
 
 		t.Run("expose encrypted value from different namespace returns error", func(t *testing.T) {
+			t.Parallel()
+
 			sut := testutils.Setup(t)
 
 			_, err = sut.SystemKeeper.Store(t.Context(), keeperCfg, namespace1, name1, version1, plaintext1)
@@ -74,6 +82,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 	})
 
 	t.Run("storing same value in same namespace returns error", func(t *testing.T) {
+		t.Parallel()
+
 		sut := testutils.Setup(t)
 
 		_, err := sut.SystemKeeper.Store(t.Context(), keeperCfg, namespace1, name1, version1, plaintext1)
@@ -84,6 +94,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 	})
 
 	t.Run("storing same value in different namespace returns no error", func(t *testing.T) {
+		t.Parallel()
+
 		sut := testutils.Setup(t)
 
 		_, err := sut.SystemKeeper.Store(t.Context(), keeperCfg, namespace1, name1, version1, plaintext1)
@@ -94,6 +106,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 	})
 
 	t.Run("exposing non existing values returns error", func(t *testing.T) {
+		t.Parallel()
+
 		sut := testutils.Setup(t)
 
 		exposedVal, err := sut.SystemKeeper.Expose(t.Context(), keeperCfg, namespace1, "non_existing_name", version1)
@@ -102,6 +116,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 	})
 
 	t.Run("deleting an existing encrypted value does not return error", func(t *testing.T) {
+		t.Parallel()
+
 		sut := testutils.Setup(t)
 
 		_, err := sut.SystemKeeper.Store(t.Context(), keeperCfg, namespace1, name1, version1, plaintext1)
@@ -117,6 +133,8 @@ func Test_SQLKeeperSetup(t *testing.T) {
 	})
 
 	t.Run("deleting an non existing encrypted value does not return error", func(t *testing.T) {
+		t.Parallel()
+
 		sut := testutils.Setup(t)
 
 		err := sut.SystemKeeper.Delete(t.Context(), keeperCfg, namespace1, "non_existing_name", version1)

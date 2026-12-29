@@ -43,7 +43,11 @@ func TestIsTransientTransactionError(t *testing.T) {
 }
 
 func TestRetryTransientTransaction(t *testing.T) {
+	t.Parallel()
+
 	t.Run("retries a transient error until success", func(t *testing.T) {
+		t.Parallel()
+
 		attempts := 0
 		err := RetryOnTransientTransactionError(t.Context(), func() error {
 			attempts++
@@ -58,6 +62,8 @@ func TestRetryTransientTransaction(t *testing.T) {
 	})
 
 	t.Run("does not retry a permanent error", func(t *testing.T) {
+		t.Parallel()
+
 		attempts := 0
 		permanentErr := errors.New("permanent")
 		err := RetryOnTransientTransactionError(t.Context(), func() error {
@@ -70,6 +76,8 @@ func TestRetryTransientTransaction(t *testing.T) {
 	})
 
 	t.Run("stops after the maximum attempts", func(t *testing.T) {
+		t.Parallel()
+
 		attempts := 0
 		deadlockErr := &mysql.MySQLError{Number: 1213}
 		err := RetryOnTransientTransactionError(t.Context(), func() error {
@@ -82,6 +90,8 @@ func TestRetryTransientTransaction(t *testing.T) {
 	})
 
 	t.Run("does not invoke operation when already canceled", func(t *testing.T) {
+		t.Parallel()
+
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 		err := RetryOnTransientTransactionError(ctx, func() error {
@@ -93,6 +103,8 @@ func TestRetryTransientTransaction(t *testing.T) {
 	})
 
 	t.Run("honors context cancellation while waiting", func(t *testing.T) {
+		t.Parallel()
+
 		// Use a fake clock so scheduler delays cannot make backoff expire before cancellation.
 		synctest.Test(t, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())

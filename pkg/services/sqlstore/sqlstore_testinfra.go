@@ -4,6 +4,7 @@
 package sqlstore
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -47,6 +48,7 @@ type TestingTB interface {
 var _ TestingTB = (testing.TB)(nil)
 
 type testOptions struct {
+	DatabaseType     string
 	FeatureFlags     map[string]bool
 	MigratorFactory  func(featuremgmt.FeatureToggles) registry.DatabaseMigrator
 	Tracer           tracing.Tracer
@@ -57,6 +59,13 @@ type testOptions struct {
 }
 
 type TestOption func(*testOptions)
+
+// WithDatabaseType overrides the test database driver for a single store.
+func WithDatabaseType(driver string) TestOption {
+	return func(o *testOptions) {
+		o.DatabaseType = driver
+	}
+}
 
 // WithFeatureFlags adds the feature flags to the other flags already set with a value of true.
 func WithFeatureFlags(flags ...string) TestOption {
@@ -177,7 +186,7 @@ func getDBTemplate(key string, build func() (string, error)) (string, error) {
 // template build migrates with: migration sets may register differently based on it (the enterprise
 // set registers its migrations only when the config is non-nil), and a nil-config enumeration would
 // let two different sets share a key.
-func dbTemplateFingerprint(cfg *setting.Cfg, featureFlags map[string]bool, dbm registry.DatabaseMigrator) (key string, err error) {
+func dbTemplateFingerprint(dbType string, cfg *setting.Cfg, featureFlags map[string]bool, dbm registry.DatabaseMigrator) (key string, err error) {
 	defer func() {
 		// AddMigration panics on ID conflicts; a set we cannot enumerate is a set we do not cache.
 		if r := recover(); r != nil {
@@ -185,7 +194,6 @@ func dbTemplateFingerprint(cfg *setting.Cfg, featureFlags map[string]bool, dbm r
 		}
 	}()
 
-	dbType := getTestDBType()
 	ids := migrator.MigrationIDs(cfg, dbType, dbm.AddMigration)
 	sum := sha256.Sum256([]byte(strings.Join(ids, "\n")))
 	return dbType + ":" + hex.EncodeToString(sum[:8]) + ":" + configIdentity(cfg, featureFlags), nil
@@ -249,6 +257,7 @@ func NewTestStore(tb TestingTB, opts ...TestOption) *SQLStore {
 	for _, opt := range opts {
 		opt(options)
 	}
+	dbType := cmp.Or(options.DatabaseType, getTestDBType())
 
 	features := newFeatureToggles(options.FeatureFlags)
 	dbMigrator := options.MigratorFactory(features)
@@ -264,14 +273,14 @@ func NewTestStore(tb TestingTB, opts ...TestOption) *SQLStore {
 		if baseCfg == nil {
 			baseCfg = setting.NewCfg()
 		}
-		if key, ferr := dbTemplateFingerprint(baseCfg, options.FeatureFlags, options.MigratorFactory(features)); ferr == nil {
+		if key, ferr := dbTemplateFingerprint(dbType, baseCfg, options.FeatureFlags, options.MigratorFactory(features)); ferr == nil {
 			tmpl = &dbTemplateRequest{key: key, dbMigrator: options.MigratorFactory(features), cfg: baseCfg, features: features}
 		} else {
 			tb.Logf("DB template fingerprint unavailable, falling back to running migrations: %v", ferr)
 		}
 	}
 
-	testDB, err := createTemporaryDatabase(tb, tmpl)
+	testDB, err := createTemporaryDatabase(tb, dbType, tmpl)
 	if err != nil {
 		tb.Fatalf("failed to create a temporary database: %v", err)
 		panic("unreachable")
@@ -383,7 +392,7 @@ func newTestCfg(
 		return nil, fmt.Errorf("failed to create database section in config: %w", err)
 	}
 
-	if _, err := sec.NewKey("type", getTestDBType()); err != nil {
+	if _, err := sec.NewKey("type", testDB.Driver); err != nil {
 		return nil, fmt.Errorf("failed to set database.type: %w", err)
 	}
 	if _, err := sec.NewKey("connection_string", testDB.Conn); err != nil {
@@ -409,8 +418,7 @@ type testDB struct {
 // If cleanup fails, the database and its data may be partially or entirely left behind.
 //
 // We assume the database credentials we are given in environment variables are those of a super user who can create databases.
-func createTemporaryDatabase(tb TestingTB, tmpl *dbTemplateRequest) (*testDB, error) {
-	dbType := getTestDBType()
+func createTemporaryDatabase(tb TestingTB, dbType string, tmpl *dbTemplateRequest) (*testDB, error) {
 	if dbType == "sqlite3" {
 		// SQLite doesn't have a concept of a database server, so we always create a new file with no connections required.
 		db, err := newSQLite3DB(tb)

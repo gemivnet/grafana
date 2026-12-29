@@ -378,6 +378,8 @@ func Test_KeeperMetadataStorage_SetAsActive(t *testing.T) {
 }
 
 func TestList(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		opts []func(*testutils.SetupConfig)
@@ -386,7 +388,11 @@ func TestList(t *testing.T) {
 		{name: "kv", opts: []func(*testutils.SetupConfig){testutils.WithKVStorage()}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("status.active is true when keeper is the current active keeper", func(t *testing.T) {
+				t.Parallel()
+
 				keeperMetadataStorage := testutils.Setup(t, tc.opts...).KeeperMetadataStorage
 				namespace := "ns1"
 
@@ -428,6 +434,8 @@ func TestList(t *testing.T) {
 }
 
 func TestRead(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		opts []func(*testutils.SetupConfig)
@@ -436,7 +444,11 @@ func TestRead(t *testing.T) {
 		{name: "kv", opts: []func(*testutils.SetupConfig){testutils.WithKVStorage()}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("status.active is true when keeper is the current active keeper", func(t *testing.T) {
+				t.Parallel()
+
 				keeperMetadataStorage := testutils.Setup(t, tc.opts...).KeeperMetadataStorage
 				namespace := "ns1"
 

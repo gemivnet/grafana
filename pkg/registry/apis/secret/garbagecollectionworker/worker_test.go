@@ -19,6 +19,8 @@ import (
 )
 
 func TestExampleBased(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		opts []func(*testutils.SetupConfig)
@@ -27,6 +29,8 @@ func TestExampleBased(t *testing.T) {
 		{name: "kv", opts: []func(*testutils.SetupConfig){testutils.WithKVStorage()}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			t.Run("when no secure values exist, there's no work to do", func(t *testing.T) {
 				t.Parallel()
 				sut := testutils.Setup(t, tc.opts...)
@@ -52,6 +56,8 @@ func TestExampleBased(t *testing.T) {
 			})
 
 			t.Run("secure values are fetched for deletion and deleted from keeper", func(t *testing.T) {
+				t.Parallel()
+
 				sut := testutils.Setup(t, tc.opts...)
 
 				sv, err := sut.CreateSv(t.Context())
@@ -106,6 +112,8 @@ func TestExampleBased(t *testing.T) {
 			})
 
 			t.Run("cleaning up secure values that use references", func(t *testing.T) {
+				t.Parallel()
+
 				sut := testutils.Setup(t, tc.opts...)
 
 				keeper, err := sut.CreateAWSKeeper(t.Context())
@@ -131,7 +139,38 @@ func TestExampleBased(t *testing.T) {
 				require.NoError(t, sut.GarbageCollectionWorker.Cleanup(t.Context(), sv))
 			})
 
+			t.Run("cleans up AWS secrets in parallel", func(t *testing.T) {
+				t.Parallel()
+
+				sut := testutils.Setup(t, tc.opts...)
+				ctx := t.Context()
+				keeper, err := sut.CreateAWSKeeper(ctx)
+				require.NoError(t, err)
+				ns := xkube.Namespace(keeper.Namespace)
+				require.NoError(t, sut.KeeperMetadataStorage.SetAsActive(ctx, ns, keeper.Name))
+				for _, name := range []string{"aws-secret-1", "aws-secret-2"} {
+					_, err := sut.CreateSv(ctx, func(cfg *testutils.CreateSvConfig) {
+						cfg.Sv.Namespace = keeper.Namespace
+						cfg.Sv.Name = name
+					})
+					require.NoError(t, err)
+					_, err = sut.DeleteSv(ctx, keeper.Namespace, name)
+					require.NoError(t, err)
+				}
+				sut.Clock.AdvanceBy(15 * time.Minute)
+
+				cleaned, err := sut.GarbageCollectionWorker.CleanupInactiveSecureValues(ctx)
+				require.NoError(t, err)
+				require.Len(t, cleaned, 2)
+				for _, sv := range cleaned {
+					_, err := sut.ModelSecretsManager.Expose(ctx, nil, ns, sv.Name, sv.Status.Version)
+					require.ErrorContains(t, err, "marked for deletion")
+				}
+			})
+
 			t.Run("worker deletes secure value metadata after N failed attempts to clean it up", func(t *testing.T) {
+				t.Parallel()
+
 				sut := testutils.Setup(t, append(slices.Clone(tc.opts), testutils.WithMutateCfg(func(cfg *testutils.SetupConfig) {
 					cfg.SystemKeeperWrapperFunc = func(k contracts.Keeper) contracts.Keeper {
 						return &fakeKeeper{inner: k}
@@ -170,6 +209,8 @@ func TestExampleBased(t *testing.T) {
 			})
 
 			t.Run("gc does not delete in flight version", func(t *testing.T) {
+				t.Parallel()
+
 				sut := testutils.Setup(t, tc.opts...)
 
 				// Create and activate v1
@@ -235,6 +276,8 @@ func (k *fakeKeeper) Delete(ctx context.Context, cfg secretv1beta1.KeeperConfig,
 }
 
 func TestProperty(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name       string
 		opts       []func(*testutils.SetupConfig)
@@ -244,6 +287,8 @@ func TestProperty(t *testing.T) {
 		{name: "kv", opts: []func(*testutils.SetupConfig){testutils.WithKVStorage()}, kvBehavior: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			tt := t
 
 			rapid.Check(t, func(t *rapid.T) {

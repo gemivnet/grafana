@@ -26,6 +26,8 @@ const (
 )
 
 func TestEncryptionStoreImpl_DataKeyLifecycle(t *testing.T) {
+	t.Parallel()
+
 	// Initialize data key storage with a fake db
 	testDB := sqlstore.NewTestStore(t, sqlstore.WithMigrator(migrator.New()))
 	tracer := noop.NewTracerProvider().Tracer("test")

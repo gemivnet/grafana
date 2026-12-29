@@ -79,29 +79,29 @@ func (baseMigrations) AddMigration(mg *migrator.Migrator) {
 }
 
 func TestDBTemplateFingerprintDistinguishesMigrationSets(t *testing.T) {
-	customKey, err := dbTemplateFingerprint(setting.NewCfg(), nil, customMigrations{})
+	customKey, err := dbTemplateFingerprint(getTestDBType(), setting.NewCfg(), nil, customMigrations{})
 	require.NoError(t, err)
 
-	baseKey, err := dbTemplateFingerprint(setting.NewCfg(), nil, baseMigrations{})
+	baseKey, err := dbTemplateFingerprint(getTestDBType(), setting.NewCfg(), nil, baseMigrations{})
 	require.NoError(t, err)
 
 	assert.NotEqual(t, baseKey, customKey, "fingerprint registration must use a non-nil config")
 }
 
 func TestDBTemplateFingerprintConfigIdentity(t *testing.T) {
-	defaultKey, err := dbTemplateFingerprint(setting.NewCfg(), nil, baseMigrations{})
+	defaultKey, err := dbTemplateFingerprint(getTestDBType(), setting.NewCfg(), nil, baseMigrations{})
 	require.NoError(t, err)
 
 	t.Run("raw settings are part of the identity", func(t *testing.T) {
 		cfg := setting.NewCfg()
 		cfg.Raw.Section("auth").Key("disable_login_form").SetValue("true")
-		key, err := dbTemplateFingerprint(cfg, nil, baseMigrations{})
+		key, err := dbTemplateFingerprint(getTestDBType(), cfg, nil, baseMigrations{})
 		require.NoError(t, err)
 		assert.NotEqual(t, defaultKey, key, "configs with different raw settings must not share a template")
 	})
 
 	t.Run("feature flags are part of the identity", func(t *testing.T) {
-		key, err := dbTemplateFingerprint(setting.NewCfg(), map[string]bool{"someFlag": true}, baseMigrations{})
+		key, err := dbTemplateFingerprint(getTestDBType(), setting.NewCfg(), map[string]bool{"someFlag": true}, baseMigrations{})
 		require.NoError(t, err)
 		assert.NotEqual(t, defaultKey, key, "different feature flags must not share a template")
 	})
@@ -109,7 +109,7 @@ func TestDBTemplateFingerprintConfigIdentity(t *testing.T) {
 	t.Run("the infra-owned database section is not part of the identity", func(t *testing.T) {
 		cfg := setting.NewCfg()
 		cfg.Raw.Section("database").Key("connection_string").SetValue("file:somewhere-else")
-		key, err := dbTemplateFingerprint(cfg, nil, baseMigrations{})
+		key, err := dbTemplateFingerprint(getTestDBType(), cfg, nil, baseMigrations{})
 		require.NoError(t, err)
 		assert.Equal(t, defaultKey, key, "NewTestStore rewrites [database] per store (see WithCfg), so a reused cfg must keep a stable key")
 	})

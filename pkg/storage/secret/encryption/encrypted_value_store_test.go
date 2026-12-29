@@ -483,6 +483,8 @@ func TestEncryptedValueMigration(t *testing.T) {
 		sut := testutils.Setup(t)
 
 		t.Run("global store list error", func(t *testing.T) {
+			t.Parallel()
+
 			mockGlobalStore := &mockGlobalEncryptedValueStorage{
 				listAllError: errors.New("database connection failed"),
 			}
@@ -502,6 +504,8 @@ func TestEncryptedValueMigration(t *testing.T) {
 		})
 
 		t.Run("corrupt data - missing key delimiter", func(t *testing.T) {
+			t.Parallel()
+
 			mockGlobalStore := &mockGlobalEncryptedValueStorage{
 				encryptedValues: []*contracts.EncryptedValue{
 					{
@@ -531,6 +535,8 @@ func TestEncryptedValueMigration(t *testing.T) {
 		})
 
 		t.Run("corrupt data - empty encrypted data", func(t *testing.T) {
+			t.Parallel()
+
 			mockGlobalStore := &mockGlobalEncryptedValueStorage{
 				encryptedValues: []*contracts.EncryptedValue{
 					{
@@ -560,6 +566,8 @@ func TestEncryptedValueMigration(t *testing.T) {
 		})
 
 		t.Run("corrupt data - invalid base64 key", func(t *testing.T) {
+			t.Parallel()
+
 			mockGlobalStore := &mockGlobalEncryptedValueStorage{
 				encryptedValues: []*contracts.EncryptedValue{
 					{
@@ -589,6 +597,8 @@ func TestEncryptedValueMigration(t *testing.T) {
 		})
 
 		t.Run("update failure", func(t *testing.T) {
+			t.Parallel()
+
 			mockGlobalStore := &mockGlobalEncryptedValueStorage{
 				encryptedValues: []*contracts.EncryptedValue{
 					{

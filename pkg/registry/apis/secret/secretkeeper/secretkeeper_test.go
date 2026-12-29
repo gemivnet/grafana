@@ -26,6 +26,8 @@ func TestMain(m *testing.M) {
 }
 
 func Test_OSSKeeperService(t *testing.T) {
+	t.Parallel()
+
 	cfg := &setting.Cfg{
 		SecretsManagement: setting.SecretsManagerSettings{
 			CurrentEncryptionProvider: "secret_key.v1",
@@ -36,6 +38,8 @@ func Test_OSSKeeperService(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("KeeperForConfig should return the system keeper", func(t *testing.T) {
+		t.Parallel()
+
 		keeper, err := keeperService.KeeperForConfig(nil)
 		require.NoError(t, err)
 

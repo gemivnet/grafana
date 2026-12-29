@@ -43,6 +43,7 @@ import (
 )
 
 type SetupConfig struct {
+	DatabaseType             string
 	DataKeyCache             encryption.DataKeyCache
 	DataKeyMigrationExecutor contracts.EncryptedValueMigrationExecutor
 	RunSecretsDBMigrations   bool
@@ -75,7 +76,7 @@ func Setup(t *testing.T, opts ...func(*SetupConfig)) Sut {
 
 	tracer := noop.NewTracerProvider().Tracer("test")
 
-	testDB := sqlstore.NewTestStore(t, sqlstore.WithMigrator(migrator.New()))
+	testDB := sqlstore.NewTestStore(t, sqlstore.WithMigrator(migrator.New()), sqlstore.WithDatabaseType(setupCfg.DatabaseType))
 
 	database := database.ProvideDatabase(testDB, tracer)
 

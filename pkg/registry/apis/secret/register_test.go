@@ -23,9 +23,13 @@ import (
 // (or after deleting /var/lib/grafana), the CLI path previously skipped RegisterDependencies,
 // so secret_data_key and related tables were never created.
 func TestIntegrationRegisterDependencies(t *testing.T) {
+	t.Parallel()
+
 	testutil.SkipIntegrationTestInShortMode(t)
 
 	t.Run("creates secret DB tables on a fresh database (run_secrets_db_migrations=true)", func(t *testing.T) {
+		t.Parallel()
+
 		// Use a raw store with no migrations — simulates a fresh CLI run where
 		// the general OSS migrator has run but the secret migrator has NOT.
 		testDB := sqlstore.NewTestStore(t, sqlstore.WithoutMigrator())
@@ -59,6 +63,8 @@ func TestIntegrationRegisterDependencies(t *testing.T) {
 	})
 
 	t.Run("skips DB migrations when run_secrets_db_migrations=false", func(t *testing.T) {
+		t.Parallel()
+
 		testDB := sqlstore.NewTestStore(t, sqlstore.WithoutMigrator())
 
 		cfg := setting.NewCfg()
@@ -79,6 +85,8 @@ func TestIntegrationRegisterDependencies(t *testing.T) {
 	})
 
 	t.Run("is idempotent — calling twice does not fail", func(t *testing.T) {
+		t.Parallel()
+
 		testDB := sqlstore.NewTestStore(t, sqlstore.WithoutMigrator())
 
 		cfg := setting.NewCfg()

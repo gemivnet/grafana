@@ -103,7 +103,18 @@ type TemplateTestSetup struct {
 func CheckQuerySnapshots(t *testing.T, setup TemplateTestSetup) {
 	t.Helper()
 	t.Parallel()
+	checkQuerySnapshots(t, setup, nil)
+}
 
+// CheckQuerySnapshotsParallelDialects runs dialect subtests in parallel. The
+// fixture factory must build independent data for the same templates and cases.
+func CheckQuerySnapshotsParallelDialects(t *testing.T, fixtures func() TemplateTestSetup) {
+	t.Helper()
+	checkQuerySnapshots(t, fixtures(), fixtures)
+}
+
+func checkQuerySnapshots(t *testing.T, setup TemplateTestSetup, fixtures func() TemplateTestSetup) {
+	t.Helper()
 	if len(setup.Dialects) < 1 {
 		setup.Dialects = []sqltemplate.Dialect{
 			sqltemplate.MySQL,
@@ -116,29 +127,41 @@ func CheckQuerySnapshots(t *testing.T, setup TemplateTestSetup) {
 		ensureAllTemplatesHaveTestCases(t, setup)
 	}
 
+	var dialectFixtures []map[*template.Template][]TemplateTestCase
+	if fixtures != nil {
+		dialectFixtures = make([]map[*template.Template][]TemplateTestCase, len(setup.Dialects))
+		dialectFixtures[0] = setup.Templates
+		for i := 1; i < len(dialectFixtures); i++ {
+			dialectFixtures[i] = fixtures().Templates
+		}
+	}
+
 	for tmpl, cases := range setup.Templates {
 		t.Run(tmpl.Name(), func(t *testing.T) {
 			t.Parallel()
 
 			tname := strings.TrimSuffix(tmpl.Name(), ".sql")
-			for _, input := range cases {
+			for caseIndex, input := range cases {
 				t.Run(input.Name, func(t *testing.T) {
 					t.Parallel()
 
 					require.NotPanics(t, func() {
-						for _, dialect := range setup.Dialects {
+						for dialectIndex, dialect := range setup.Dialects {
 							t.Run(dialect.DialectName(), func(t *testing.T) {
-								// not parallel because we're sharing tc.Data,
-								// but also not worth deep cloning
-								input.Data.SetDialect(dialect)
-								err := input.Data.Validate()
+								data := input.Data
+								if dialectFixtures != nil {
+									t.Parallel()
+									data = dialectFixtures[dialectIndex][tmpl][caseIndex].Data
+								}
+								data.SetDialect(dialect)
+								err := data.Validate()
 								if input.ValidationError != "" {
 									require.ErrorContains(t, err, input.ValidationError)
 									return
 								}
 								require.NoError(t, err)
 
-								got, err := sqltemplate.Execute(tmpl, input.Data)
+								got, err := sqltemplate.Execute(tmpl, data)
 								require.NoError(t, err)
 
 								clean := sqltemplate.RemoveEmptyLines(got)

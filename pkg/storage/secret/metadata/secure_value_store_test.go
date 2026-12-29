@@ -44,6 +44,8 @@ func createTestKeeper(t *testing.T, ctx context.Context, keeperStorage contracts
 }
 
 func Test_SecureValueMetadataStorage_CreateAndRead(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	testDB := sqlstore.NewTestStore(t, sqlstore.WithMigrator(migrator.New()))
 	tracer := noop.NewTracerProvider().Tracer("test")
@@ -58,6 +60,8 @@ func Test_SecureValueMetadataStorage_CreateAndRead(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("create and read a secure value", func(t *testing.T) {
+		t.Parallel()
+
 		// First create a keeper
 		keeperName := createTestKeeper(t, ctx, keeperStorage, "test-keeper", "default")
 
@@ -112,6 +116,8 @@ func Test_SecureValueMetadataStorage_CreateAndRead(t *testing.T) {
 	})
 
 	t.Run("create, read, delete and verify secure value", func(t *testing.T) {
+		t.Parallel()
+
 		// First create a keeper
 		keeperName := createTestKeeper(t, ctx, keeperStorage, "test-keeper-2", "default")
 
@@ -209,6 +215,8 @@ func TestLeaseInactiveSecureValues(t *testing.T) {
 	})
 
 	t.Run("secure values are not visible to other requests during lease duration", func(t *testing.T) {
+		t.Parallel()
+
 		sut := testutils.Setup(t)
 		sv, err := sut.CreateSv(t.Context())
 		require.NoError(t, err)
